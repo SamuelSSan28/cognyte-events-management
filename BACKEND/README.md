@@ -1,376 +1,374 @@
-# Events API - Backend
+# Event Management API - Backend Documentation
 
-RESTful API for Event Management built with Spring Boot.
+## Overview
 
-## O que é Java?
+This is a RESTful API for managing events, built with Spring Boot, Java 21, and following layered architecture principles.
 
-Java é uma linguagem de programação orientada a objetos, multiplataforma e amplamente usada para desenvolvimento de aplicações empresariais, web e mobile. O Spring Boot é um framework Java que simplifica o desenvolvimento de aplicações, fornecendo configuração automática e um servidor embutido.
+## Tech Stack
 
-## Pré-requisitos
+- **Framework**: Spring Boot 3.2.0
+- **Language**: Java 21
+- **Database**: SQLite (with Hibernate ORM)
+- **Security**: Spring Security + JWT (JSON Web Tokens)
+- **Build Tool**: Maven
+- **API Documentation**: Swagger/OpenAPI (SpringDoc)
+- **Validation**: Jakarta Bean Validation
 
-Para rodar este projeto Spring Boot no Linux Mint, você precisa:
+## Architecture Decisions
 
-1. **Java Development Kit (JDK) 21 ou superior**
-2. **Maven 3.6+** (gerenciador de dependências e build)
-3. **Git** (opcional, para clonar o repositório)
+### Layered Architecture
 
-## Instalação no Linux Mint
+The application follows a layered architecture with clear separation of concerns:
 
-### 1. Instalar Java 21
+```
+src/main/java/com/cogynite/
+├── domain/          # Business entities and repositories (data layer)
+├── api/             # Controllers, DTOs, Mappers (presentation layer)
+├── service/         # Business logic layer
+├── security/        # Security configuration and JWT handling
+└── config/          # Application configuration
+```
 
-#### Opção A: Usando apt (recomendado)
+**Why Layered Architecture?**
 
+1. **Separation of Concerns**: Each layer has a single responsibility
+2. **Testability**: Business logic can be tested independently of infrastructure
+3. **Maintainability**: Changes in one layer don't cascade to others
+4. **Scalability**: Easy to add new features without breaking existing code
+5. **Team Collaboration**: Different teams can work on different layers
+
+### Folder Structure & Separation of Concerns
+
+#### `domain/` - Data Layer
+- **Entities**: JPA entities representing database tables (`Event`, `Participant`, `User`, `EventStatus`)
+- **Repositories**: Spring Data JPA repositories for data access (`EventRepository`, `UserRepository`)
+- **Custom Generators**: SQLite-compatible ID generators
+
+**Key Decision**: Entities are pure data models. Business logic lives in services, not entities.
+
+#### `api/` - Presentation Layer
+- **Controllers**: REST endpoints (`EventController`, `AuthController`)
+- **DTOs**: Data Transfer Objects for API requests/responses
+- **Mappers**: Convert between entities and DTOs
+- **Exception Handlers**: Global exception handling for consistent error responses
+
+**Key Decision**: Controllers are thin - they only handle HTTP concerns. Business logic is delegated to services.
+
+#### `service/` - Business Logic Layer
+- **Services**: Business logic and orchestration (`EventService`, `AuthService`)
+- Each service encapsulates business rules and coordinates between repositories
+
+**Key Decision**: Services are stateless and transactional. They enforce business rules and coordinate data access.
+
+#### `security/` - Security Layer
+- **JWT Token Provider**: Generates and validates JWT tokens
+- **Authentication Filter**: Intercepts requests and validates JWT tokens
+- **Security Configuration**: Spring Security configuration with CORS and endpoint protection
+
+**Key Decision**: Security is centralized and declarative. Public endpoints are explicitly configured.
+
+#### `config/` - Configuration Layer
+- **Data Initializer**: Populates database with sample data on startup
+- **OpenAPI Config**: Swagger/OpenAPI documentation configuration
+
+## Database Strategy
+
+### Why SQLite?
+
+**Decision**: SQLite was chosen for this application.
+
+**Reasoning**:
+
+- **Simplicity**: No separate database server required
+- **Development**: Fast setup, easy to reset and test
+- **File-Based**: Database is a single file, easy to backup and version control
+- **Sufficient**: Meets requirements for this application's scale
+- **Portability**: Database file can be easily moved between environments
+
+**Limitations & Considerations**:
+- **Concurrency**: SQLite handles concurrent reads well, but writes are serialized
+- **Scalability**: Not suitable for high-write scenarios or distributed systems
+- **Production**: For production, PostgreSQL or MySQL would be recommended
+
+**Custom ID Generator**: SQLite doesn't support `getGeneratedKeys()`, so a custom `SQLiteSequenceGenerator` was implemented using `ThreadLocal` and `AtomicLong` for thread-safe ID generation.
+
+### Database Schema
+
+- **Events**: Main entity with title, description, dates, price, status, location
+- **Participants**: Many-to-one relationship with events
+- **Users**: Authentication and authorization
+
+**Key Decision**: Participants are stored as separate entities (not JSON) for proper normalization and querying capabilities.
+
+## Security Strategy
+
+### JWT-Based Authentication
+
+**Decision**: JWT tokens for stateless authentication.
+
+**Reasoning**:
+- **Stateless**: No server-side session storage required
+- **Scalable**: Works well in distributed systems
+- **Standard**: Industry-standard authentication mechanism
+- **Mobile-Friendly**: Works well with mobile applications
+
+**Implementation**:
+- Tokens contain user ID and email
+- Tokens expire after 24 hours (configurable)
+- Secret key must be at least 256 bits (configured in `application.properties`)
+
+### Endpoint Security
+
+**Public Endpoints**:
+- `POST /auth/login` - User authentication
+- `GET /events` - List all events
+- `GET /events/{id}` - Get event details
+
+**Protected Endpoints** (require JWT token):
+- `POST /events` - Create event
+- `PATCH /events/{id}` - Update event
+- `DELETE /events/{id}` - Delete event
+
+**Key Decision**: GET operations are public to allow unauthenticated users to browse events. Write operations require authentication.
+
+### CORS Configuration
+
+CORS is configured to allow requests from frontend origins:
+- `http://localhost:5173` (Vite dev server)
+- `http://localhost:3000` (Alternative frontend port)
+- `http://localhost:3001` (JSON Server)
+
+**Production Note**: Update `cors.allowed-origins` in `application.properties` for production domains.
+
+## Error Handling Strategy
+
+### Multi-Layer Error Handling
+
+1. **Controller Layer**:
+   - Catches service exceptions
+   - Returns appropriate HTTP status codes
+   - Converts exceptions to user-friendly error responses
+
+2. **Service Layer**:
+   - Validates business rules
+   - Throws domain-specific exceptions
+   - Handles data access errors
+
+3. **Global Exception Handler** (`GlobalExceptionHandler`):
+   - Centralized exception handling
+   - Consistent error response format
+   - Validation error formatting
+   - Generic error messages for security
+
+**Error Response Format**:
+```json
+{
+  "message": "Error description"
+}
+```
+
+**Validation Errors**:
+```json
+{
+  "fieldName": "Validation error message"
+}
+```
+
+**Key Decision**: Never expose internal error details (stack traces, database errors) to clients. Generic messages protect system internals.
+
+## Data Validation Strategy
+
+### Validation Layers
+
+1. **DTO Validation** (Jakarta Bean Validation):
+   - `@NotNull`, `@NotBlank`, `@Valid` annotations
+   - Validates request data before it reaches services
+   - Returns 400 Bad Request for invalid data
+
+2. **Service Layer Validation**:
+   - Business rule validation
+   - Cross-field validation (e.g., endDate > startDate)
+   - Data consistency checks
+
+3. **Entity Constraints**:
+   - Database-level constraints (NOT NULL, UNIQUE)
+   - JPA annotations enforce data integrity
+
+**Key Decision**: Validate at multiple layers - DTOs for input validation, services for business rules, database for data integrity.
+
+## API Documentation
+
+### Swagger/OpenAPI Integration
+
+**Decision**: Swagger UI for interactive API documentation.
+
+**Benefits**:
+- Interactive API testing in browser
+- Auto-generated documentation from code
+- JWT authentication support in Swagger UI
+- OpenAPI specification export
+
+**Access**:
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- OpenAPI JSON: http://localhost:8080/api-docs
+
+**Key Decision**: All endpoints are documented with `@Operation` annotations. Security requirements are marked with `@SecurityRequirement`.
+
+## Scalability Considerations
+
+### How the Application Would Scale
+
+#### Adding New Features
+
+1. **New Entity (e.g., "Venues")**:
+   - Add `domain/entity/Venue.java`
+   - Add `domain/repository/VenueRepository.java`
+   - Add `api/dto/VenueDto.java`
+   - Add `api/mapper/VenueMapper.java`
+   - Add `service/VenueService.java`
+   - Add `api/controller/VenueController.java`
+   - No changes to existing code
+
+2. **New Feature (e.g., "Event Categories")**:
+   - Extend `Event` entity with category field
+   - Add category filtering to `EventService`
+   - Add category endpoints to `EventController`
+   - Existing code remains unchanged
+
+#### Database Migration
+
+For production, consider:
+- **PostgreSQL/MySQL**: Replace SQLite for better concurrency and scalability
+- **Flyway/Liquibase**: Database migration management
+- **Connection Pooling**: Already configured with HikariCP
+
+#### Performance Optimization
+
+1. **Caching**: Add Spring Cache for frequently accessed data
+2. **Pagination**: Implement pagination for list endpoints
+3. **Lazy Loading**: Use `FetchType.LAZY` for relationships (already implemented)
+4. **Query Optimization**: Use `@Query` annotations for custom queries
+5. **Database Indexing**: Add indexes for frequently queried fields
+
+#### Horizontal Scaling
+
+- **Stateless Design**: JWT tokens enable stateless authentication
+- **Load Balancing**: Application can be deployed behind a load balancer
+- **Database**: Move to PostgreSQL/MySQL for distributed database support
+
+## Security & Robustness
+
+### Security Measures
+
+1. **Password Hashing**:
+   - BCrypt password encoding
+   - Passwords never stored in plain text
+   - Configurable strength
+
+2. **JWT Security**:
+   - Secret key must be at least 256 bits
+   - Token expiration enforced
+   - Token validation on every request
+
+3. **Input Validation**:
+   - All inputs validated with Jakarta Bean Validation
+   - SQL injection prevented by JPA/Hibernate
+   - XSS protection through proper serialization
+
+4. **Error Message Security**:
+   - Generic error messages for users
+   - Detailed errors only in development
+   - No stack traces exposed to clients
+
+### Robustness Measures
+
+1. **Transaction Management**:
+   - `@Transactional` annotations ensure data consistency
+   - Rollback on exceptions
+   - Proper isolation levels
+
+2. **Exception Handling**:
+   - Global exception handler catches all exceptions
+   - Graceful degradation
+   - Consistent error responses
+
+3. **Data Integrity**:
+   - Database constraints enforce data rules
+   - Foreign key relationships maintained
+   - Cascade operations properly configured
+
+4. **Connection Management**:
+   - HikariCP connection pooling
+   - Automatic connection recovery
+   - Configurable pool size
+
+## Technical Decisions
+
+### Why Swagger/OpenAPI?
+
+- **Documentation**: Auto-generated, always up-to-date
+- **Testing**: Interactive API testing
+- **Contract**: API contract definition
+- **Integration**: Easy integration with API clients
+
+## Project Setup
+
+### Prerequisites
+
+- **Java Development Kit (JDK) 21** or higher
+- **Maven 3.6+**
+- **Git** (optional)
+
+### Installation on Linux Mint
+
+See [INSTALL_JDK21.md](./INSTALL_JDK21.md) for detailed Java 21 installation instructions.
+
+Quick setup:
 ```bash
-# Atualizar lista de pacotes
+# Install JDK 21
 sudo apt update
-
-# Instalar OpenJDK 21 (JDK completo - necessário para compilar)
 sudo apt install openjdk-21-jdk
 
-# ⚠️ IMPORTANTE: Instale o JDK, não apenas o JRE!
-# O JRE (openjdk-21-jre) não inclui o compilador javac
-
-# Verificar instalação
+# Verify installation
 java -version
 javac -version
-```
-
-**Nota**: Se você já tem o JRE instalado, instale o JDK completo:
-```bash
-sudo apt install openjdk-21-jdk
-```
-
-Você deve ver algo como:
-```
-openjdk version "21.0.x" 2024-xx-xx
-OpenJDK Runtime Environment (build 21.0.x+x-Ubuntu-xx)
-OpenJDK 64-Bit Server VM (build 21.0.x+x-Ubuntu-xx, mixed mode, sharing)
-```
-
-#### Opção B: Instalar múltiplas versões (SDKMAN - recomendado para desenvolvedores)
-
-```bash
-# Instalar SDKMAN
-curl -s "https://get.sdkman.io" | bash
-
-# Recarregar o shell
-source "$HOME/.sdkman/bin/sdkman-init.sh"
-
-# Instalar Java 21
-sdk install java 21.0.1-tem
-
-# Definir como padrão
-sdk default java 21.0.1-tem
-
-# Verificar
-java -version
-```
-
-### 2. Instalar Maven
-
-#### Opção A: Usando apt
-
-```bash
-# Instalar Maven
-sudo apt install maven
-
-# Verificar instalação
 mvn -version
 ```
 
-#### Opção B: Instalar versão mais recente manualmente
+### Running the Application
 
 ```bash
-# Baixar Maven (versão mais recente)
-cd /tmp
-wget https://dlcdn.apache.org/maven/maven-3/3.9.5/binaries/apache-maven-3.9.5-bin.tar.gz
-
-# Extrair
-tar -xzf apache-maven-3.9.5-bin.tar.gz
-
-# Mover para /opt
-sudo mv apache-maven-3.9.5 /opt/maven
-
-# Configurar variáveis de ambiente
-echo 'export M2_HOME=/opt/maven' >> ~/.bashrc
-echo 'export PATH=${M2_HOME}/bin:${PATH}' >> ~/.bashrc
-
-# Recarregar
-source ~/.bashrc
-
-# Verificar
-mvn -version
-```
-
-#### Opção C: Usando SDKMAN (recomendado)
-
-```bash
-# Se você já instalou SDKMAN acima
-sdk install maven
-
-# Verificar
-mvn -version
-```
-
-### 3. Configurar JAVA_HOME (se necessário)
-
-Se o Maven não encontrar o Java automaticamente:
-
-```bash
-# Encontrar o caminho do Java
-which java
-readlink -f $(which java)
-
-# Ou
-sudo update-alternatives --config java
-
-# Adicionar ao ~/.bashrc
-echo 'export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64' >> ~/.bashrc
-# (Ajuste o caminho conforme sua instalação)
-
-# Recarregar
-source ~/.bashrc
-
-# Verificar
-echo $JAVA_HOME
-```
-
-## Verificação da Instalação
-
-Execute os seguintes comandos para verificar se tudo está instalado corretamente:
-
-```bash
-# Verificar Java
-java -version
-javac -version
-
-# Verificar Maven
-mvn -version
-
-# Verificar JAVA_HOME (deve mostrar um caminho)
-echo $JAVA_HOME
-```
-
-O `mvn -version` deve mostrar algo como:
-```
-Apache Maven 3.9.5
-Maven home: /opt/maven
-Java version: 21.0.9, vendor: Ubuntu
-Java home: /usr/lib/jvm/java-21-openjdk-amd64
-Default locale: pt_BR, platform encoding: UTF-8
-OS name: "linux", version: "5.x.x-generic", arch: "amd64", family: "unix"
-```
-
-## Executando o Projeto
-
-### 1. Navegar até o diretório do backend
-
-```bash
+# Navigate to backend directory
 cd BACKEND
-```
 
-### 2. Compilar o projeto
-
-```bash
+# Build the project
 mvn clean install
-```
 
-Este comando irá:
-- Baixar todas as dependências (pode demorar na primeira vez)
-- Compilar o código Java
-- Executar testes (se houver)
-- Gerar o arquivo JAR
-
-### 3. Executar a aplicação
-
-```bash
+# Run the application
 mvn spring-boot:run
 ```
 
-Ou, se preferir usar o JAR gerado:
-
-```bash
-# Gerar JAR
-mvn clean package
-
-# Executar
-java -jar target/events-api-1.0.0.jar
-```
-
-### 4. Verificar se está rodando
-
-A aplicação estará disponível em:
+The API will be available at:
 - **API**: http://localhost:8080
-- **Health Check**: http://localhost:8080/actuator/health (se configurado)
+- **Swagger UI**: http://localhost:8080/swagger-ui.html
 
-Você deve ver logs no terminal indicando que o Spring Boot iniciou:
-```
-Started EventsApiApplication in X.XXX seconds
-```
+### Default Users
 
-## Estrutura do Projeto
+The application initializes with:
+- **Admin**: `admin@example.com` / `admin123`
+- **User**: `joao@email.com` / `user123`
 
-```
-BACKEND/
-├── pom.xml                          # Configuração Maven
-├── src/
-│   ├── main/
-│   │   ├── java/com/cogynite/
-│   │   │   ├── api/                  # Controllers, DTOs, Mappers
-│   │   │   ├── config/               # Configurações
-│   │   │   ├── domain/               # Entidades e Repositórios
-│   │   │   ├── security/             # JWT e Segurança
-│   │   │   ├── service/              # Lógica de Negócio
-│   │   │   └── EventsApiApplication.java
-│   │   └── resources/
-│   │       └── application.properties # Configurações da aplicação
-│   └── test/                         # Testes
-└── target/                           # Arquivos compilados (gerado)
-```
+### Database
 
-## Comandos Úteis
-
-```bash
-# Limpar e compilar
-mvn clean compile
-
-# Executar testes
-mvn test
-
-# Gerar JAR executável
-mvn clean package
-
-# Executar aplicação
-mvn spring-boot:run
-
-# Ver dependências do projeto
-mvn dependency:tree
-
-# Atualizar dependências
-mvn versions:display-dependency-updates
-```
-
-## Solução de Problemas
-
-### Erro: "JAVA_HOME is not set"
-
-```bash
-# Encontrar o Java
-sudo update-alternatives --config java
-
-# Adicionar ao ~/.bashrc (ajuste o caminho)
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-export PATH=$JAVA_HOME/bin:$PATH
-
-# Recarregar
-source ~/.bashrc
-```
-
-### Erro: "mvn: command not found"
-
-```bash
-# Instalar Maven
-sudo apt install maven
-
-# Ou verificar se está no PATH
-which mvn
-```
-
-### Erro: "Port 8080 already in use"
-
-```bash
-# Verificar qual processo está usando a porta
-sudo lsof -i :8080
-
-# Matar o processo (substitua PID pelo número do processo)
-kill -9 PID
-
-# Ou mudar a porta em application.properties
-server.port=8081
-```
-
-### Erro ao baixar dependências
-
-```bash
-# Limpar cache do Maven
-rm -rf ~/.m2/repository
-
-# Tentar novamente
-mvn clean install
-```
-
-### Banco de dados não criado
-
-O SQLite cria o arquivo `events.db` automaticamente na primeira execução. Se houver problemas:
-
-```bash
-# Verificar permissões
-ls -la events.db
-
-# Se necessário, criar manualmente
-touch events.db
-chmod 664 events.db
-```
-
-## Configuração
-
-### Alterar porta do servidor
-
-Edite `src/main/resources/application.properties`:
-
-```properties
-server.port=8080
-```
-
-### Configurar CORS
-
-Edite `src/main/resources/application.properties`:
-
-```properties
-cors.allowed-origins=http://localhost:5173,http://localhost:3000
-```
-
-### Configurar JWT
-
-Edite `src/main/resources/application.properties`:
-
-```properties
-jwt.secret=sua-chave-secreta-aqui-min-256-bits
-jwt.expiration=86400000  # 24 horas em milissegundos
-```
-
-## Desenvolvimento
-
-### IDE Recomendada
-
-- **IntelliJ IDEA** (Community Edition é gratuita)
-- **VS Code** com extensões Java
-- **Eclipse**
-
-### Extensões VS Code úteis
-
-- Extension Pack for Java
-- Spring Boot Extension Pack
-- Maven for Java
+- **Type**: SQLite
+- **File**: `events.db` (created automatically in BACKEND directory)
+- **Initialization**: Pre-populated with sample events on first run
 
 ## API Endpoints
 
-### Documentação Swagger
+### Authentication
 
-A API possui documentação interativa via Swagger UI:
-
-- **Swagger UI**: http://localhost:8080/swagger-ui.html
-- **OpenAPI JSON**: http://localhost:8080/api-docs
-
-No Swagger UI você pode:
-- Ver todos os endpoints disponíveis
-- Testar os endpoints diretamente no navegador
-- Ver exemplos de requisições e respostas
-- Autenticar usando o botão "Authorize" (use o token JWT retornado no login)
-
-### Autenticação
-
-- `POST /auth/login` - Login (público)
+- `POST /auth/login` - User login (public)
   ```json
   {
     "email": "admin@example.com",
@@ -378,36 +376,87 @@ No Swagger UI você pode:
   }
   ```
 
-### Eventos
+### Events
 
-- `GET /events` - Listar eventos (público)
-- `GET /events/{id}` - Buscar evento (público)
-- `POST /events` - Criar evento (autenticado)
-- `PATCH /events/{id}` - Atualizar evento (autenticado)
-- `DELETE /events/{id}` - Deletar evento (autenticado)
+- `GET /events` - List all events (public)
+- `GET /events/{id}` - Get event by ID (public)
+- `POST /events` - Create event (authenticated)
+- `PATCH /events/{id}` - Update event (authenticated)
+- `DELETE /events/{id}` - Delete event (authenticated)
 
-## Usuários Padrão
+**Note**: Use Swagger UI for complete API documentation and testing.
 
-A aplicação inicializa com os seguintes usuários:
+## Configuration
 
-- **Admin**: `admin@example.com` / `admin123`
-- **User**: `joao@email.com` / `user123`
+### Application Properties
 
-## Banco de Dados
+Key configuration in `src/main/resources/application.properties`:
 
-- **Tipo**: SQLite
-- **Arquivo**: `events.db` (criado automaticamente)
-- **Localização**: Raiz do projeto BACKEND/
-- **Dados**: Pré-populado com eventos de exemplo na primeira execução
+```properties
+# Server
+server.port=8080
 
-## Próximos Passos
+# Database
+spring.datasource.url=jdbc:sqlite:events.db
+spring.jpa.hibernate.ddl-auto=update
 
-1. Execute `mvn spring-boot:run` para iniciar a API
-2. Teste os endpoints usando Postman, curl ou o frontend
-3. Configure o frontend para usar `http://localhost:8080`
+# JWT
+jwt.secret=your-secret-key-change-in-production-min-256-bits
+jwt.expiration=86400000
 
-## Recursos Adicionais
+# CORS
+cors.allowed-origins=http://localhost:5173,http://localhost:3000,http://localhost:3001
+```
+
+### Environment-Specific Configuration
+
+- `application.properties` - Default configuration (safe to commit)
+- `application-dev.properties` - Development configuration (safe to commit)
+- `application-prod.properties.example` - Production template (safe to commit)
+- `application-prod.properties` - Production configuration (NOT committed - use environment variables or external config)
+
+**Important**: 
+- Never commit `application-prod.properties` with real secrets
+- Use environment variables for production secrets
+- Copy `application-prod.properties.example` and fill with real values locally
+
+
+## Future Improvements
+
+1. **Testing**: Add unit tests (JUnit 5) and integration tests (Spring Boot Test)
+2. **Database Migration**: Add Flyway or Liquibase for database versioning
+3. **Production Database**: Migrate to PostgreSQL or MySQL
+4. **Caching**: Add Spring Cache for performance optimization
+5. **Pagination**: Implement pagination for list endpoints
+6. **Logging**: Add structured logging (Logback, Log4j2)
+7. **Monitoring**: Add Spring Boot Actuator for health checks and metrics
+8. **API Versioning**: Implement API versioning strategy
+9. **Rate Limiting**: Add rate limiting for API protection
+10. **Documentation**: Enhance API documentation with examples
+
+## Troubleshooting
+
+### Common Issues
+
+**Port 8080 already in use**:
+```bash
+# Find process using port
+sudo lsof -i :8080
+# Kill process or change port in application.properties
+```
+
+**JWT token issues**:
+- Verify `jwt.secret` is at least 256 bits
+- Check token expiration settings
+
+**CORS errors**:
+- Verify `cors.allowed-origins` includes your frontend URL
+- Check browser console for specific CORS errors
+
+## Resources
 
 - [Spring Boot Documentation](https://spring.io/projects/spring-boot)
+- [Spring Security Documentation](https://spring.io/projects/spring-security)
 - [Maven Guide](https://maven.apache.org/guides/)
-- [Java Documentation](https://docs.oracle.com/en/java/)
+- [Java 21 Documentation](https://docs.oracle.com/en/java/javase/21/)
+- [Swagger/OpenAPI](https://swagger.io/specification/)

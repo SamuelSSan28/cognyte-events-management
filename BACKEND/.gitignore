@@ -38,3 +38,11 @@ build/
 
 ### Logs ###
 *.log
+
+### Environment/Config Files (Production Secrets) ###
+application-prod.properties
+application-local.properties
+.env
+.env.local
+.env.production
+*.env
