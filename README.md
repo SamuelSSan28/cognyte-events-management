@@ -42,7 +42,8 @@ For detailed documentation, architecture decisions, and technical details:
 This project was developed with the assistance of AI tools as part of modern software development workflows. Transparency is provided below:
 
 ### Tools Used
-- **Cursor AI** (Auto/Claude) - Primary AI assistant used throughout development
+- **Cursor AI** - Primary AI assistant used throughout development
+- **ChatGPT** - Architecture brainstorming and technical decision validation
 
 ### Where AI Was Used
 - **Architecture Decisions**: Brainstorming and validation of Clean Architecture approach
@@ -67,7 +68,6 @@ All AI-generated code was:
 - Integrated with existing codebase following established patterns
 - Customized for specific business logic and domain requirements
 
-The final codebase represents a collaborative effort where AI assistance was used as a productivity tool, but all decisions, implementations, and quality standards were maintained by the developer.
 
 ## License
 
