@@ -1,0 +1,195 @@
+{
+  "events": [
+    {
+      "id": 1,
+      "title": "Curso de UI/UX",
+      "description": "Design de interfaces modernas",
+      "startDate": "2026-01-10T09:00:00.000Z",
+      "endDate": "2026-01-10T17:00:00.000Z",
+      "price": 199.00,
+      "status": "COMPLETED",
+      "location": "Porto Alegre, RS",
+      "participants": [
+        {
+          "id": 1,
+          "name": "Maria Silva",
+          "email": "maria.silva@email.com"
+        },
+        {
+          "id": 2,
+          "name": "João Santos",
+          "email": "joao.santos@email.com"
+        },
+        {
+          "id": 3,
+          "name": "Ana Costa",
+          "email": "ana.costa@email.com"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Workshop de React",
+      "description": "Aprenda React do zero ao avançado",
+      "startDate": "2026-02-15T09:00:00.000Z",
+      "endDate": "2026-02-15T17:00:00.000Z",
+      "price": 299.00,
+      "status": "STARTED",
+      "location": "São Paulo, SP",
+      "participants": [
+        {
+          "id": 4,
+          "name": "Pedro Oliveira",
+          "email": "pedro.oliveira@email.com"
+        },
+        {
+          "id": 5,
+          "name": "Carla Mendes",
+          "email": "carla.mendes@email.com"
+        },
+        {
+          "id": 6,
+          "name": "Lucas Ferreira",
+          "email": "lucas.ferreira@email.com"
+        },
+        {
+          "id": 7,
+          "name": "Julia Rodrigues",
+          "email": "julia.rodrigues@email.com"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Meetup de JavaScript",
+      "description": "Networking e palestras sobre JS",
+      "startDate": "2026-02-28T19:00:00.000Z",
+      "endDate": "2026-02-28T21:00:00.000Z",
+      "price": 0,
+      "status": "PAUSED",
+      "location": "Belo Horizonte, MG",
+      "participants": [
+        {
+          "id": 8,
+          "name": "Roberto Alves",
+          "email": "roberto.alves@email.com"
+        },
+        {
+          "id": 9,
+          "name": "Fernanda Lima",
+          "email": "fernanda.lima@email.com"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Conferência de DevOps",
+      "description": "As melhores práticas de DevOps",
+      "startDate": "2026-03-20T08:00:00.000Z",
+      "endDate": "2026-03-20T18:00:00.000Z",
+      "price": 450.00,
+      "status": "STARTED",
+      "location": "Rio de Janeiro, RJ",
+      "participants": [
+        {
+          "id": 10,
+          "name": "Marcos Souza",
+          "email": "marcos.souza@email.com"
+        },
+        {
+          "id": 11,
+          "name": "Patricia Rocha",
+          "email": "patricia.rocha@email.com"
+        },
+        {
+          "id": 12,
+          "name": "Ricardo Martins",
+          "email": "ricardo.martins@email.com"
+        },
+        {
+          "id": 13,
+          "name": "Beatriz Nunes",
+          "email": "beatriz.nunes@email.com"
+        },
+        {
+          "id": 14,
+          "name": "Gabriel Pereira",
+          "email": "gabriel.pereira@email.com"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Hackathon Startup",
+      "description": "48 horas de inovação",
+      "startDate": "2026-04-10T08:00:00.000Z",
+      "endDate": "2026-04-12T20:00:00.000Z",
+      "price": 150.00,
+      "status": "STARTED",
+      "location": "Curitiba, PR",
+      "participants": [
+        {
+          "id": 15,
+          "name": "Thiago Barbosa",
+          "email": "thiago.barbosa@email.com"
+        },
+        {
+          "id": 16,
+          "name": "Larissa Campos",
+          "email": "larissa.campos@email.com"
+        },
+        {
+          "id": 17,
+          "name": "Bruno Araújo",
+          "email": "bruno.araujo@email.com"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Palestra sobre IA",
+      "description": "O futuro da inteligência artificial",
+      "startDate": "2026-05-05T14:00:00.000Z",
+      "endDate": "2026-05-05T17:00:00.000Z",
+      "price": 50.00,
+      "status": "PAUSED",
+      "location": "Brasília, DF",
+      "participants": [
+        {
+          "id": 18,
+          "name": "Camila Dias",
+          "email": "camila.dias@email.com"
+        },
+        {
+          "id": 19,
+          "name": "Diego Ramos",
+          "email": "diego.ramos@email.com"
+        },
+        {
+          "id": 20,
+          "name": "Isabela Teixeira",
+          "email": "isabela.teixeira@email.com"
+        },
+        {
+          "id": 21,
+          "name": "Gustavo Lopes",
+          "email": "gustavo.lopes@email.com"
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "email": "admin@example.com",
+      "password": "admin123",
+      "name": "Administrador"
+    },
+    {
+      "id": 2,
+      "email": "joao@email.com",
+      "password": "user123",
+      "name": "João Silva"
+    }
+  ]
+}
