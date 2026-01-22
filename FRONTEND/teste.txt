@@ -1,0 +1,93 @@
+
+1
+
+Automatic Zoom
+ 
+ 
+Technical Challenge - Fullstack Developer 
+ Objective:  
+Design  and  implement  a  production-ready  Frontend  application  that  manages  events, 
+focusing not only on functionality but also on architecture, scalability, performance, and 
+developer experience. 
+This  challenge  is  intentionally  open-ended.  We  value  decision-making,  trade-offs,  and 
+engineering maturity as much as working code. 
+ 
+Challenge Requirements 
+Core Problem: 
+You will build a single-page application (SPA) for managing events, consuming a REST API 
+(mocked or real). Each event has the following attributes: 
+ 
+ 
+Functional Requirements (Mandatory): 
+Event Management 
+• Create, list, edit, and delete events. 
+• Events must be validated: 
+o endDate must be after startDate 
+o price must be ≥ 0 
+• Event status must be editable and reflected in the UI. 
+• The list must update optimistically where possible. 
+ 
+UI Requirements 
+• Display events in a list or table. 
+• Provide at least one filtering or sorting mechanism (by date, status, or price). 
+• Handle loading and error states explicitly. 
+• UI must be responsive (desktop + mobile). 
+ 
+Technical Requirements (Mandatory): 
+Frontend 
+• React (Hooks required) 
+• TypeScript (not mandatory) 
+• Functional components only 
+• State management strategy must be explicit (local state, Context, or external lib) 
+ 
+API Layer 
+• The application must consume an API layer responsible for event management 
+• The API layer must be implemented in Java 
+• Spring Boot is the strongly recommended framework 
+• The API should expose RESTful endpoints to support all required operations 
+• Requirements 
+o Clear separation between UI logic and data access logic 
+o Centralized API communication layer on the frontend 
+o API calls must be centralized (e.g. service layer) 
+o Proper handling of: 
+▪ Network errors 
+▪ Invalid responses 
+▪ Empty states 
+• Alternative Implementations 
+o You may choose a different API implementation approach only if: 
+o The alternative is explicitly designed, not chosen for convenience 
+o The decision is clearly documented in the README, including: 
+▪ Why Java was not used 
+▪ Architectural trade-offs 
+▪ Impact on scalability, security, and maintainability 
+o The alternative demonstrates senior-level reasoning  
+ 
+Architecture & Engineering Constraints (Mandatory): 
+You must explain and justify: 
+• Folder structure and separation of concerns 
+• How the application would scale (more features, more entities) 
+• How state flows through the app 
+• Error handling strategy 
+• Data validation strategy (frontend vs backend responsibilities) 
+A working app with poor architecture will be evaluated lower than a partial app with 
+strong architectural reasoning. 
+ 
+Security & Robustness (Mandatory) 
+• Prevent invalid or inconsistent UI states 
+• Never trust API data blindly 
+• Sanitize and validate user input 
+• Avoid leaking implementation details in error messages 
+• Handle edge cases (empty list, partial failures, invalid dates) 
+ 
+Use of AI Tools (Allowed & Encouraged) 
+
+
+ run the project:
+Install dependencies: npm install
+Start JSON Server: npm run json-server (in one terminal)
+Start dev server: npm run dev (in another terminal)
+Access the app at http://localhost:5173
+Test credentials (from db.json):
+Email: admin@example.com, Password: admin123
+Email: user@example.com, Password: user123
+All todos are completed and the application is ready to use.
